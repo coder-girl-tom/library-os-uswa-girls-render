@@ -85,7 +85,10 @@ def create_app():
 
     # Initialize database and default admin
     with app.app_context():
-        init_default_admin()
+        try:
+            init_default_admin()
+        except Exception:
+            db.session.rollback()
 
     return app
 
