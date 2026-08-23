@@ -85,7 +85,6 @@ def create_app():
 
     # Initialize database and default admin
     with app.app_context():
-        db.create_all()
         init_default_admin()
 
     return app
