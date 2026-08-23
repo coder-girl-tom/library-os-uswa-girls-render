@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Login — LibraryOS PRO</title>
+<link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+<style>
+body{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login-card{
+  width:100%;max-width:420px;
+  background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01));
+  border:1px solid var(--card-border);border-radius:18px;padding:40px 36px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.logo-wrap{width:64px;height:64px;background:rgba(6,214,160,.15);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+.login-title{font-size:1.5rem;font-weight:800;color:var(--polar);text-align:center}
+.login-sub{color:var(--muted);font-size:.88rem;text-align:center;margin-bottom:28px}
+</style>
+</head>
+<body>
+<div id="bg-overlay" aria-hidden="true"></div>
+<div class="login-card" style="position:relative;z-index:1">
+  <div class="logo-wrap"><i class="bi bi-book-half" style="font-size:1.8rem;color:var(--emerald)"></i></div>
+  <div class="login-title">{{ app_name }}</div>
+  <div class="login-sub">{{ company_name }}</div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}{% for cat,msg in messages %}
+  <div class="alert alert-{{ cat }} py-2 mb-3">{{ msg }}</div>
+  {% endfor %}{% endif %}{% endwith %}
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Username</label>
+      <input type="text" name="username" class="form-control" required autofocus>
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold">Password</label>
+      <input type="password" name="password" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 py-2">Sign In</button>
+  </form>
+  <div class="text-center mt-3">
+    <a href="{{ url_for('auth.password_recovery') }}" class="small" style="color:var(--muted)">Forgot password?</a>
+  </div>
+</div>
+<script>
+(function(){
+  const o=document.getElementById('bg-overlay');if(!o)return;
+  let mx=window.innerWidth/2,my=window.innerHeight/2,px=mx,py=my;
+  window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY},{passive:true});
+  (function t(){px+=(mx-px)*.1;py+=(my-py)*.1;
+    o.style.setProperty('--mouse-x',(px/window.innerWidth*100)+'%');
+    o.style.setProperty('--mouse-y',(py/window.innerHeight*100)+'%');
+    requestAnimationFrame(t);})();
+})();
+</script>
+</body>
+</html>

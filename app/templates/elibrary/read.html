@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} — E-Library{% endblock %}
+{% block extra_css %}
+<style>
+.pdf-container { height: calc(100vh - 200px); }
+.pdf-container iframe { width: 100%; height: 100%; border: none; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4>{{ book.title }}</h4>
+        <p class="text-muted mb-0">{{ book.author or 'Unknown author' }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('elibrary.download_book', book_id=book.id) }}" class="btn btn-outline-success"><i class="bi bi-download"></i> Download</a>
+        <a href="{{ url_for('elibrary.elibrary_page') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+</div>
+<div class="card bg-dark border-secondary pdf-container">
+    <iframe src="{{ url_for('elibrary.book_file', book_id=book.id) }}" title="{{ book.title }}"></iframe>
+</div>
+{% endblock %}

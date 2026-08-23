@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Reports — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-12"><h3><i class="bi bi-graph-up"></i> Reports & Analytics</h3></div>
+
+    <!-- Summary Cards -->
+    <div class="col-md-3"><div class="card bg-dark border-secondary"><div class="card-body text-center"><h2>{{ total_books }}</h2><small class="text-muted">Total Books</small></div></div></div>
+    <div class="col-md-3"><div class="card bg-dark border-secondary"><div class="card-body text-center"><h2>{{ total_students }}</h2><small class="text-muted">Total Students</small></div></div></div>
+    <div class="col-md-3"><div class="card bg-dark border-secondary"><div class="card-body text-center"><h2>{{ total_issued }}</h2><small class="text-muted">Currently Issued</small></div></div></div>
+    <div class="col-md-3"><div class="card bg-dark border-secondary"><div class="card-body text-center"><h2>{{ total_returned }}</h2><small class="text-muted">Total Returned</small></div></div></div>
+
+    <!-- Top Borrowers -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary"><h5 class="mb-0"><i class="bi bi-trophy"></i> Top Borrowers</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>#</th><th>Student</th><th>Borrows</th></tr></thead>
+                    <tbody>
+                        {% for student, count in top_borrowers %}
+                        <tr><td>{{ loop.index }}</td><td>{{ student.full_name }}</td><td>{{ count }}</td></tr>
+                        {% else %}<tr><td colspan="3" class="text-center text-muted">No data</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Books -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary"><h5 class="mb-0"><i class="bi bi-bookmark-star"></i> Most Borrowed Books</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>#</th><th>Book</th><th>Borrows</th></tr></thead>
+                    <tbody>
+                        {% for book, count in top_books %}
+                        <tr><td>{{ loop.index }}</td><td>{{ book.title }}</td><td>{{ count }}</td></tr>
+                        {% else %}<tr><td colspan="3" class="text-center text-muted">No data</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Fines -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary d-flex justify-content-between">
+                <h5 class="mb-0"><i class="bi bi-cash-coin"></i> Pending Fines</h5>
+                <span class="badge bg-danger">{{ currency }} {{ "%.0f"|format(total_pending) }} total</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Student</th><th>Amount</th><th>Description</th></tr></thead>
+                    <tbody>
+                        {% for fine in pending_fines %}
+                        <tr><td>{{ fine.student.full_name }}</td><td class="text-danger">{{ currency }} {{ "%.0f"|format(fine.amount) }}</td><td>{{ fine.description or 'Fine' }}</td></tr>
+                        {% else %}<tr><td colspan="3" class="text-center text-muted">No pending fines</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Books -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary"><h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Overdue Books</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Book</th><th>Student</th><th>Days Late</th></tr></thead>
+                    <tbody>
+                        {% for issue in overdue_books %}
+                        <tr><td>{{ issue.book.title }}</td><td>{{ issue.student.full_name }}</td><td><span class="badge bg-danger">{{ issue.days_overdue }} days</span></td></tr>
+                        {% else %}<tr><td colspan="3" class="text-center text-muted">No overdue books</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock -->
+    <div class="col-12">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary"><h5 class="mb-0"><i class="bi bi-box-seam"></i> Low Stock Books (≤{{ LOW_STOCK_THRESHOLD }} copies)</h5></div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Title</th><th>Author</th><th>Total Copies</th><th>Available</th></tr></thead>
+                    <tbody>
+                        {% for b in low_stock_books %}
+                        <tr><td>{{ b.title }}</td><td>{{ b.author }}</td><td>{{ b.quantity }}</td><td><span class="badge bg-warning text-dark">{{ b.available_copies }}</span></td></tr>
+                        {% else %}<tr><td colspan="4" class="text-center text-muted">No low stock books</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

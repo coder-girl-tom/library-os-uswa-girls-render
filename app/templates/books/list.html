@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Books — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-book"></i> Book Catalog</h3>
+    <a href="{{ url_for('books.add_book') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Book</a>
+</div>
+
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" value="{{ search }}" class="form-control bg-dark text-light border-secondary" placeholder="Search title, author, ISBN...">
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select bg-dark text-light border-secondary">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        {% if cat[0] %}
+                        <option value="{{ cat[0] }}" {% if category == cat[0] %}selected{% endif %}>{{ cat[0] }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="stock" class="form-select bg-dark text-light border-secondary">
+                    <option value="">All Stock</option>
+                    <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Low Stock (≤{{ LOW_STOCK_THRESHOLD }})</option>
+                    <option value="out" {% if stock_filter == 'out' %}selected{% endif %}>Out of Stock</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-light w-100"><i class="bi bi-search"></i> Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Accession #</th>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Available</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books.items %}
+                <tr>
+                    <td class="font-monospace small">{{ book.accession_number or '-' }}</td>
+                    <td>{{ book.title }}</td>
+                    <td>{{ book.author }}</td>
+                    <td><span class="badge bg-secondary">{{ book.category or 'Uncategorized' }}</span></td>
+                    <td>
+                        {% if book.is_out_of_stock %}
+                            <span class="badge bg-danger">0</span>
+                        {% elif book.is_low_stock %}
+                            <span class="badge bg-warning text-dark">{{ book.available_copies }}</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ book.available_copies }}</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-info">{{ book.status }}</span></td>
+                    <td>
+                        <a href="{{ url_for('books.edit_book', book_id=book.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" class="d-inline" onsubmit="return confirm('Delete this book?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No books found</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if books.pages > 1 %}
+    <div class="card-footer border-secondary">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                {% for page_num in books.iter_pages() %}
+                    {% if page_num %}
+                        <li class="page-item {% if page_num == books.page %}active{% endif %}">
+                            <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('books.list_books', page=page_num, search=search, category=category, stock=stock_filter) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary">...</span></li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

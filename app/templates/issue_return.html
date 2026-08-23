@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Issue & Return{% endblock %}
+{% block page_title %}Issue & Return Books{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <!-- Issue a Book -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Issue a Book</div>
+      <div class="card-body">
+        <!-- Student search -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Student</label>
+          <div class="search-box" id="studentBox">
+            <input type="text" class="form-control" id="studentInput"
+              placeholder="Type name or student ID..." autocomplete="off">
+            <div class="search-results" id="studentResults"></div>
+          </div>
+          <div class="selected-chip" id="studentChip">
+            <i class="bi bi-person-check" style="color:var(--emerald)"></i>
+            <div>
+              <div class="fw-semibold" id="chipStudentName" style="color:var(--polar)"></div>
+              <div class="text-muted" style="font-size:.75rem" id="chipStudentId"></div>
+            </div>
+            <span class="chip-clear" onclick="clearStudent()"><i class="bi bi-x-circle"></i></span>
+          </div>
+          <input type="hidden" id="selectedStudentId">
+        </div>
+        <!-- Book search -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Book</label>
+          <div class="search-box" id="bookBox">
+            <input type="text" class="form-control" id="bookInput"
+              placeholder="Type title, author or accession no..." autocomplete="off">
+            <div class="search-results" id="bookResults"></div>
+          </div>
+          <div class="selected-chip" id="bookChip">
+            <i class="bi bi-book" style="color:var(--emerald)"></i>
+            <div>
+              <div class="fw-semibold" id="chipBookTitle" style="color:var(--polar)"></div>
+              <div class="text-muted" style="font-size:.75rem" id="chipBookSub"></div>
+            </div>
+            <span class="chip-clear" onclick="clearBook()"><i class="bi bi-x-circle"></i></span>
+          </div>
+          <input type="hidden" id="selectedBookId">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Loan Duration (days)</label>
+          <input type="number" class="form-control" id="loanDays" value="10" min="1" max="60">
+        </div>
+        <button class="btn btn-primary w-100" onclick="issueBook()">
+          <i class="bi bi-arrow-right-circle me-1"></i> Issue Book
+        </button>
+        <div id="issueMsg" class="mt-2"></div>
+      </div>
+    </div>
+  </div>
+  <!-- Return a Book -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Return a Book</div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Search Active Issues</label>
+          <input type="text" class="form-control" id="returnSearch" placeholder="Student name or book title...">
+        </div>
+        <div class="table-responsive" style="max-height:360px;overflow-y:auto">
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Student</th><th>Book</th><th>Due</th><th></th></tr></thead>
+            <tbody id="returnBody">
+            {% for r in issued %}
+            <tr data-student="{{ r.student.full_name|lower }}" data-book="{{ r.book.title|lower }}">
+              <td>{{ r.student.full_name }}</td>
+              <td>{{ r.book.title }}</td>
+              <td>{{ r.due_date.strftime('%d %b %Y') if r.due_date else '—' }}</td>
+              <td><button class="btn btn-sm btn-outline-success" onclick="returnBook({{ r.id }},this)">Return</button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No active issues</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div id="returnMsg" class="mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const STUDENTS = {{ students | tojson }};
+const BOOKS    = {{ books    | tojson }};
+
+// ── Generic live-search engine ──────────────────────────────────────────
+function makeLiveSearch(inputId, resultsId, data, matchFn, renderFn, onSelect) {
+  const input   = document.getElementById(inputId);
+  const results = document.getElementById(resultsId);
+  let focused = -1, lastQ = '';
+  input.addEventListener('input', function() {
+    const q = this.value.trim().toLowerCase();
+    if (q === lastQ) return;
+    lastQ = q; focused = -1;
+    if (!q) { results.innerHTML=''; results.classList.remove('open'); return; }
+    const matches = data.filter(item => matchFn(item, q)).slice(0, 10);
+    if (!matches.length) {
+      results.innerHTML = '<div class="no-results">No results found</div>';
+      results.classList.add('open'); return;
+    }
+    results.innerHTML = matches.map((item, i) =>
+      `<div class="result-item" data-idx="${i}"
+        onmousedown="event.preventDefault()"
+        onclick="window._lsSelect_${inputId}(${i})">${renderFn(item)}</div>`
+    ).join('');
+    results._matches = matches;
+    results.classList.add('open');
+  });
+  input.addEventListener('keydown', function(e) {
+    const items = results.querySelectorAll('.result-item');
+    if (!items.length) return;
+    if (e.key==='ArrowDown') { e.preventDefault(); focused=Math.min(focused+1,items.length-1); }
+    else if (e.key==='ArrowUp') { e.preventDefault(); focused=Math.max(focused-1,0); }
+    else if (e.key==='Enter' && focused>=0) { e.preventDefault(); items[focused].click(); return; }
+    else if (e.key==='Escape') { results.classList.remove('open'); return; }
+    items.forEach((el,i)=>el.classList.toggle('focused',i===focused));
+    if (focused>=0) items[focused].scrollIntoView({block:'nearest'});
+  });
+  input.addEventListener('blur', ()=>setTimeout(()=>results.classList.remove('open'),150));
+  window[`_lsSelect_${inputId}`] = idx => {
+    onSelect(results._matches[idx]);
+    results.classList.remove('open');
+  };
+}
+
+// ── Student search ──────────────────────────────────────────────────────
+makeLiveSearch('studentInput','studentResults',STUDENTS,
+  (s,q)=>s.name.toLowerCase().includes(q)||s.student_id.toLowerCase().includes(q),
+  s=>`<div class="main">${s.name}</div><div class="sub">ID: ${s.student_id}${s.class_name?' · '+s.class_name:''}</div>`,
+  s=>{
+    document.getElementById('selectedStudentId').value = s.id;
+    document.getElementById('studentInput').style.display = 'none';
+    document.getElementById('chipStudentName').textContent = s.name;
+    document.getElementById('chipStudentId').textContent = 'ID: '+s.student_id+(s.class_name?' · Class '+s.class_name:'');
+    document.getElementById('studentChip').classList.add('show');
+  }
+);
+function clearStudent(){
+  document.getElementById('selectedStudentId').value='';
+  document.getElementById('studentInput').value='';
+  document.getElementById('studentInput').style.display='';
+  document.getElementById('studentChip').classList.remove('show');
+  document.getElementById('studentInput').focus();
+}
+
+// ── Book search ─────────────────────────────────────────────────────────
+makeLiveSearch('bookInput','bookResults',BOOKS,
+  (b,q)=>b.title.toLowerCase().includes(q)||(b.author||'').toLowerCase().includes(q)||(b.accession_number||'').toLowerCase().includes(q),
+  b=>{
+    const low = b.low_stock ? `<span class="badge-low-stock ms-1">Low stock</span>` : '';
+    const acc = b.accession_number ? ` · Acc# ${b.accession_number}` : '';
+    return `<div class="main">${b.title}${low}</div><div class="sub">${b.author||''}${acc} · ${b.available_copies} available</div>`;
+  },
+  b=>{
+    document.getElementById('selectedBookId').value = b.id;
+    document.getElementById('bookInput').style.display = 'none';
+    document.getElementById('chipBookTitle').textContent = b.title;
+    document.getElementById('chipBookSub').textContent = (b.author||'')+(b.accession_number?' · Acc# '+b.accession_number:'')+' · '+b.available_copies+' available';
+    document.getElementById('bookChip').classList.add('show');
+  }
+);
+function clearBook(){
+  document.getElementById('selectedBookId').value='';
+  document.getElementById('bookInput').value='';
+  document.getElementById('bookInput').style.display='';
+  document.getElementById('bookChip').classList.remove('show');
+  document.getElementById('bookInput').focus();
+}
+
+// ── Issue ───────────────────────────────────────────────────────────────
+async function issueBook(){
+  const sid=document.getElementById('selectedStudentId').value;
+  const bid=document.getElementById('selectedBookId').value;
+  const days=document.getElementById('loanDays').value;
+  const msg=document.getElementById('issueMsg');
+  if(!sid){msg.innerHTML='<div class="alert alert-warning py-2">Please select a student first.</div>';return;}
+  if(!bid){msg.innerHTML='<div class="alert alert-warning py-2">Please select a book first.</div>';return;}
+  const res=await fetch('/api/issue-book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student_id:sid,book_id:bid,days})});
+  const d=await res.json();
+  if(d.success){
+    msg.innerHTML=`<div class="alert alert-success py-2">${d.message}${d.low_stock_warning?' Book is now low on stock.':''}</div>`;
+    setTimeout(()=>location.reload(),1400);
+  } else { msg.innerHTML=`<div class="alert alert-danger py-2">${d.error}</div>`; }
+}
+
+// ── Return ──────────────────────────────────────────────────────────────
+async function returnBook(id,btn){
+  const condition=prompt('Condition (good / minor / major / lost):','good')||'good';
+  const res=await fetch('/api/return-book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({issued_id:id,condition})});
+  const d=await res.json();
+  const msg=document.getElementById('returnMsg');
+  if(d.success){msg.innerHTML=`<div class="alert alert-success py-2">${d.message}</div>`;btn.closest('tr').remove();}
+  else{msg.innerHTML=`<div class="alert alert-danger py-2">${d.error}</div>`;}
+}
+
+// ── Return filter ───────────────────────────────────────────────────────
+document.getElementById('returnSearch').addEventListener('input',function(){
+  const q=this.value.toLowerCase();
+  document.querySelectorAll('#returnBody tr').forEach(r=>{
+    r.style.display=(!q||r.dataset.student?.includes(q)||r.dataset.book?.includes(q))?'':'none';
+  });
+});
+</script>
+{% endblock %}

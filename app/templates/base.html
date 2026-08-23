@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>{% block title %}{{ app_name }}{% endblock %} — LibraryOS</title>
+<link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<div id="bg-overlay" aria-hidden="true"></div>
+
+{% if current_user %}
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    {% if has_logo %}
+    <img src="{{ url_for('static', filename='uswa-logo.png') }}" alt="Logo">
+    {% else %}
+    <i class="bi bi-book-half" style="font-size:1.8rem;color:var(--emerald)"></i>
+    {% endif %}
+    <div>
+      <div class="brand-text">{{ app_name }}</div>
+      <div class="brand-sub">{{ company_name }}</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Main</div>
+    <a href="{{ url_for('dashboard.index_dashboard') }}" class="sidebar-link {% if request.endpoint=='dashboard.index_dashboard' %}active{% endif %}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a href="{{ url_for('books.list_books') }}" class="sidebar-link {% if 'book' in (request.endpoint or '') and 'elib' not in (request.endpoint or '') %}active{% endif %}">
+      <i class="bi bi-book"></i> Books
+    </a>
+    <a href="{{ url_for('students.list_students') }}" class="sidebar-link {% if 'student' in (request.endpoint or '') %}active{% endif %}">
+      <i class="bi bi-people"></i> Students
+    </a>
+    <a href="{{ url_for('issue.issue_return_page') }}" class="sidebar-link {% if request.endpoint=='issue.issue_return_page' %}active{% endif %}">
+      <i class="bi bi-arrow-left-right"></i> Issue / Return
+    </a>
+    <a href="{{ url_for('reports.issued_books') }}" class="sidebar-link {% if request.endpoint=='reports.issued_books' %}active{% endif %}">
+      <i class="bi bi-journal-check"></i> Issued Books
+    </a>
+    <a href="{{ url_for('noticeboard.noticeboard_page') }}" class="sidebar-link {% if 'noticeboard' in (request.endpoint or '') %}active{% endif %}">
+      <i class="bi bi-megaphone"></i> Noticeboard
+    </a>
+    <a href="{{ url_for('elibrary.elibrary_page') }}" class="sidebar-link {% if 'elib' in (request.endpoint or '') %}active{% endif %}">
+      <i class="bi bi-file-earmark-pdf"></i> E-Library
+    </a>
+    <div class="nav-section mt-2">Reports</div>
+    <a href="{{ url_for('reports.reports_page') }}" class="sidebar-link {% if request.endpoint=='reports.reports_page' %}active{% endif %}">
+      <i class="bi bi-bar-chart"></i> Reports
+    </a>
+    <a href="{{ url_for('reports.leaderboard') }}" class="sidebar-link {% if request.endpoint=='reports.leaderboard' %}active{% endif %}">
+      <i class="bi bi-trophy"></i> Leaderboard
+    </a>
+    <div class="nav-section mt-2">Account</div>
+    <a href="{{ url_for('admin.settings') }}" class="sidebar-link {% if request.endpoint=='admin.settings' %}active{% endif %}">
+      <i class="bi bi-gear"></i> Settings
+    </a>
+    {% if current_user.is_admin() %}
+    <a href="{{ url_for('admin.manage_users') }}" class="sidebar-link {% if 'user' in (request.endpoint or '') %}active{% endif %}">
+      <i class="bi bi-person-gear"></i> Users
+    </a>
+    <a href="{{ url_for('admin.list_backups') }}" class="sidebar-link {% if 'backup' in (request.endpoint or '') %}active{% endif %}">
+      <i class="bi bi-cloud-arrow-up"></i> Backups
+    </a>
+    {% endif %}
+    <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </a>
+  </nav>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button class="btn-ghost d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <i class="bi bi-list"></i>
+      </button>
+      <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="live-search-box">
+        <input type="text" id="globalSearch" placeholder="Search books or students..." autocomplete="off">
+        <div class="live-search-results" id="globalSearchResults"></div>
+      </div>
+      <span class="text-muted small"><i class="bi bi-person-circle me-1"></i>{{ current_user.full_name or current_user.username }}</span>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="page-hero">
+      <div>
+        <div class="hero-title">{% block page_heading %}{{ self.page_title() }}{% endblock %}</div>
+        <div class="hero-sub">{% block page_subtitle %}{% endblock %}</div>
+      </div>
+      <div class="flex-gap">{% block page_actions %}{% endblock %}</div>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }} alert-dismissible fade show mb-3" role="alert">
+      {{ msg }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script>
+// Cursor glow
+(function(){
+  const o=document.getElementById('bg-overlay');
+  if(!o)return;
+  let mx=window.innerWidth/2,my=window.innerHeight/2,px=mx,py=my;
+  window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY},{passive:true});
+  (function tick(){
+    px+=(mx-px)*.1; py+=(my-py)*.1;
+    o.style.setProperty('--mouse-x',(px/window.innerWidth*100)+'%');
+    o.style.setProperty('--mouse-y',(py/window.innerHeight*100)+'%');
+    requestAnimationFrame(tick);
+  })();
+})();
+
+// Global search
+const globalSearch=document.getElementById('globalSearch');
+const globalResults=document.getElementById('globalSearchResults');
+let st;
+if(globalSearch){
+  globalSearch.addEventListener('input',()=>{
+    clearTimeout(st);
+    const q=globalSearch.value.trim();
+    if(q.length<2){globalResults.classList.remove('show');return;}
+    st=setTimeout(async()=>{
+      const r=await fetch(`/api/search?q=${encodeURIComponent(q)}&kind=all`);
+      const d=await r.json();
+      let h='';
+      if(d.books.length){
+        h+='<div class="search-section-header">Books</div>';
+        d.books.forEach(b=>{
+          const badge=b.out_of_stock?'<span class="badge-out-of-stock ms-1">Out</span>':b.low_stock?'<span class="badge-low-stock ms-1">Low</span>':'';
+          h+=`<div class="search-result-item" onclick="location.href='/books?search=${encodeURIComponent(b.title)}'">
+            <i class="bi bi-book text-emerald"></i>
+            <div><div class="main">${b.title}${badge}</div><div class="sub">${b.author} · ${b.available} available</div></div></div>`;
+        });
+      }
+      if(d.students.length){
+        h+='<div class="search-section-header">Students</div>';
+        d.students.forEach(s=>{
+          h+=`<div class="search-result-item" onclick="location.href='/students/${s.id}'">
+            <i class="bi bi-person" style="color:var(--emerald)"></i>
+            <div><div class="main">${s.name}</div><div class="sub">${s.student_id}${s.class_name?' · '+s.class_name:''}</div></div></div>`;
+        });
+      }
+      if(!h) h='<div class="search-result-item"><span class="text-muted">No results found</span></div>';
+      globalResults.innerHTML=h;
+      globalResults.classList.add('show');
+    },250);
+  });
+  document.addEventListener('click',e=>{
+    if(!globalSearch.contains(e.target)&&!globalResults.contains(e.target))
+      globalResults.classList.remove('show');
+  });
+}
+
+// Auto-dismiss alerts
+document.querySelectorAll('.alert').forEach(a=>{setTimeout(()=>{a.style.opacity='0';a.style.transition='opacity .4s';setTimeout(()=>a.remove(),400)},5000)});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

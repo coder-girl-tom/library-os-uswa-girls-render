@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Issued Books — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-journal-check"></i> Issued Books</h3>
+    <div class="btn-group">
+        <a href="{{ url_for('reports.issued_books', status='active') }}" class="btn btn-outline-light {% if status == 'active' %}active{% endif %}">Active</a>
+        <a href="{{ url_for('reports.issued_books', status='overdue') }}" class="btn btn-outline-light {% if status == 'overdue' %}active{% endif %}">Overdue</a>
+        <a href="{{ url_for('reports.issued_books', status='returned') }}" class="btn btn-outline-light {% if status == 'returned' %}active{% endif %}">Returned</a>
+    </div>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr><th>Student</th><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for i in issued.items %}
+                <tr>
+                    <td>{{ i.student.full_name }}</td>
+                    <td>{{ i.book.title }}</td>
+                    <td>{{ i.issue_date.strftime('%d %b %Y') }}</td>
+                    <td {% if i.is_overdue %}class="text-danger fw-bold"{% endif %}>{{ i.due_date.strftime('%d %b %Y') }}</td>
+                    <td>
+                        {% if i.is_returned %}<span class="badge bg-secondary">Returned</span>
+                        {% elif i.is_overdue %}<span class="badge bg-danger">{{ i.days_overdue }} days overdue</span>
+                        {% else %}<span class="badge bg-success">Active</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No records found</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if issued.pages > 1 %}
+    <div class="card-footer border-secondary">
+        <nav><ul class="pagination justify-content-center mb-0">
+            {% for page_num in issued.iter_pages() %}
+                {% if page_num %}<li class="page-item {% if page_num == issued.page %}active{% endif %}"><a class="page-link bg-dark border-secondary text-light" href="{{ url_for('reports.issued_books', page=page_num, status=status) }}">{{ page_num }}</a></li>
+                {% else %}<li class="page-item disabled"><span class="page-link bg-dark border-secondary">...</span></li>{% endif %}
+            {% endfor %}
+        </ul></nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

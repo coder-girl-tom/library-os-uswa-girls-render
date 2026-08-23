@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Backups{% endblock %}
+{% block page_title %}Backups{% endblock %}
+{% block page_subtitle %}Manual backup — press the button, save the file to Google Drive{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Backup Action Card -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Backup Actions</div>
+      <div class="card-body">
+        <div class="row g-3">
+
+          <!-- Download SQL -->
+          <div class="col-md-4">
+            <div class="p-3 rounded-3" style="background:rgba(6,214,160,.06);border:1px solid rgba(6,214,160,.15)">
+              <div class="fw-semibold mb-1" style="color:var(--polar)">
+                <i class="bi bi-download me-2" style="color:var(--emerald)"></i>Download SQL Backup
+              </div>
+              <div class="text-muted small mb-3">
+                Exports the entire database as a .sql file. Save it to Google Drive manually, organised by date.
+              </div>
+              <a href="{{ url_for('admin.export_backup') }}" class="btn btn-primary w-100">
+                <i class="bi bi-file-earmark-code me-1"></i> Download SQL File
+              </a>
+            </div>
+          </div>
+
+          <!-- Google Drive Backup -->
+          <div class="col-md-4">
+            <div class="p-3 rounded-3" style="background:rgba(66,133,244,.06);border:1px solid rgba(66,133,244,.15)">
+              <div class="fw-semibold mb-1" style="color:var(--polar)">
+                <i class="bi bi-cloud-arrow-up me-2" style="color:#4285f4"></i>Backup to Google Drive
+              </div>
+              <div class="text-muted small mb-3">
+                Uploads a dated SQL backup directly to your configured Google Drive folder.
+                Requires <code>GOOGLE_DRIVE_CREDENTIALS</code> env var.
+              </div>
+              <button class="btn w-100 btn-backup" id="gdriveBtn" onclick="backupToGdrive()">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Backup to Drive Now
+              </button>
+              <div id="gdriveMsg" class="mt-2"></div>
+            </div>
+          </div>
+
+          <!-- Create ZIP (local) -->
+          <div class="col-md-4">
+            <div class="p-3 rounded-3" style="background:rgba(255,255,255,.02);border:1px solid var(--card-border)">
+              <div class="fw-semibold mb-1" style="color:var(--polar)">
+                <i class="bi bi-archive me-2" style="color:var(--muted)"></i>Create Local ZIP
+              </div>
+              <div class="text-muted small mb-3">
+                Creates a ZIP archive on the server (useful when running locally or with file storage).
+              </div>
+              <form method="POST" action="{{ url_for('admin.create_backup') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary w-100">
+                  <i class="bi bi-archive me-1"></i> Create ZIP Backup
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- How to restore -->
+        <div class="mt-4 p-3 rounded-3" style="background:rgba(255,193,7,.05);border:1px solid rgba(255,193,7,.15)">
+          <div class="fw-semibold mb-2" style="color:#fcd34d"><i class="bi bi-info-circle me-2"></i>How to Restore</div>
+          <div class="text-muted small">
+            <strong style="color:var(--polar)">After a disaster:</strong>
+            Download your latest .sql file from Google Drive, then run:<br>
+            <code>psql $DATABASE_URL &lt; library_backup_YYYYMMDD.sql</code><br><br>
+            <strong style="color:var(--polar)">Daily routine:</strong>
+            Press "Backup to Drive Now" every day. Backups are stored in
+            <code>LibraryOS_Backup / YYYY-MM-DD / filename.sql</code> in your Drive.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup history -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Backup History</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr><th>Filename</th><th>Storage</th><th>Size</th><th>Created</th><th></th></tr>
+          </thead>
+          <tbody>
+          {% for b in backups %}
+          <tr>
+            <td class="small" style="color:var(--polar)">{{ b.filename }}</td>
+            <td class="small text-muted">{{ b.storage }}</td>
+            <td class="small text-muted">{{ (b.size / 1024)|int }} KB</td>
+            <td class="small text-muted">{{ b.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+            <td>
+              <a href="{{ url_for('admin.download_backup', backup_id=b.id) }}"
+                 class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No backups recorded yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function backupToGdrive() {
+  const btn = document.getElementById('gdriveBtn');
+  const msg = document.getElementById('gdriveMsg');
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="loading me-1"></span> Uploading...';
+  try {
+    const res = await fetch('{{ url_for("admin.backup_to_gdrive") }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token() }}'
+      }
+    });
+    const d = await res.json();
+    if (d.success) {
+      msg.innerHTML = `<div class="alert alert-success py-2 mt-2">
+        <i class="bi bi-check-circle me-1"></i> ${d.message}
+        ${d.link ? `<a href="${d.link}" target="_blank" class="ms-2 small">View in Drive</a>` : ''}
+      </div>`;
+      setTimeout(() => location.reload(), 2500);
+    } else {
+      msg.innerHTML = `<div class="alert alert-danger py-2 mt-2"><i class="bi bi-exclamation-circle me-1"></i>${d.error}</div>`;
+    }
+  } catch(e) {
+    msg.innerHTML = `<div class="alert alert-danger py-2 mt-2">Network error: ${e.message}</div>`;
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-1"></i> Backup to Drive Now';
+  }
+}
+</script>
+{% endblock %}

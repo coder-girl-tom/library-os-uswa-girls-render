@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- Stats Cards -->
+    <div class="col-md-3">
+        <div class="card bg-primary bg-opacity-10 border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Total Books</h6>
+                        <h3>{{ total_books }}</h3>
+                    </div>
+                    <i class="bi bi-book display-4 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success bg-opacity-10 border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Students</h6>
+                        <h3>{{ total_students }}</h3>
+                    </div>
+                    <i class="bi bi-people display-4 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info bg-opacity-10 border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Issued</h6>
+                        <h3>{{ issued_count }}</h3>
+                    </div>
+                    <i class="bi bi-arrow-left-right display-4 text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger bg-opacity-10 border-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Overdue</h6>
+                        <h3>{{ overdue_count }}</h3>
+                    </div>
+                    <i class="bi bi-exclamation-triangle display-4 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Monthly Borrowing Trends</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Categories</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock & Recent Issues -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary d-flex justify-content-between">
+                <h5 class="mb-0"><i class="bi bi-exclamation-circle"></i> Low Stock Alert</h5>
+                <a href="{{ url_for('books.list_books', stock='low') }}" class="btn btn-sm btn-outline-warning">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Title</th><th>Available</th></tr></thead>
+                    <tbody>
+                        {% for book in low_stock_books %}
+                        <tr>
+                            <td>{{ book.title }}</td>
+                            <td><span class="badge bg-warning">{{ book.available_copies }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="2" class="text-muted text-center">No low stock books</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Issues</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Book</th><th>Student</th><th>Due</th></tr></thead>
+                    <tbody>
+                        {% for issue in recent_issues %}
+                        <tr>
+                            <td>{{ issue.book.title }}</td>
+                            <td>{{ issue.student.full_name }}</td>
+                            <td>{{ issue.due_date.strftime('%d %b') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-muted text-center">No recent issues</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+new Chart(monthlyCtx, {
+    type: 'line',
+    data: {
+        labels: {{ months_labels | tojson }},
+        datasets: [{
+            label: 'Books Borrowed',
+            data: {{ months_data | tojson }},
+            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+
+const catCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(catCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ cat_labels | tojson }},
+        datasets: [{
+            data: {{ cat_counts | tojson }},
+            backgroundColor: ['#0d6efd', '#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6f42c1']
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endblock %}

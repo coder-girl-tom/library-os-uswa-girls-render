@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary"><h5 class="mb-0"><i class="bi bi-key"></i> Change Password</h5></div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin.update_password') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">Current Password</label>
+                        <input type="password" name="old_password" class="form-control bg-dark text-light border-secondary" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">New Password</label>
+                        <input type="password" name="new_password" class="form-control bg-dark text-light border-secondary" required minlength="8">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Confirm New Password</label>
+                        <input type="password" name="confirm_password" class="form-control bg-dark text-light border-secondary" required minlength="8">
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Update Password</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary"><h5 class="mb-0"><i class="bi bi-shield-check"></i> Recovery Answer</h5></div>
+            <div class="card-body">
+                <p class="text-muted small">Set a security answer for password recovery. Remember this — it cannot be reset without admin help.</p>
+                <form method="POST" action="{{ url_for('admin.update_recovery') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">Your Recovery Answer</label>
+                        <input type="text" name="recovery_answer" class="form-control bg-dark text-light border-secondary" required placeholder="e.g., Your first school name">
+                    </div>
+                    <button type="submit" class="btn btn-warning"><i class="bi bi-check-lg"></i> Set Recovery Answer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

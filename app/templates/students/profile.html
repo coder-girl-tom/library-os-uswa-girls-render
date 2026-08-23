@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- Student Info Card -->
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-person"></i> Student Profile</h5>
+            </div>
+            <div class="card-body">
+                <h4>{{ student.full_name }}</h4>
+                <p class="text-muted font-monospace">{{ student.student_id }}</p>
+                <hr class="border-secondary">
+                <p><i class="bi bi-building"></i> {{ student.class_name or 'No class' }} {{ student.section or '' }}</p>
+                <p><i class="bi bi-envelope"></i> {{ student.email or 'No email' }}</p>
+                <p><i class="bi bi-telephone"></i> {{ student.phone or 'No phone' }}</p>
+                <p><i class="bi bi-geo-alt"></i> {{ student.address or 'No address' }}</p>
+                <hr class="border-secondary">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h5>{{ student.books_borrowed }}</h5>
+                        <small class="text-muted">Borrowed</small>
+                    </div>
+                    <div class="col-4">
+                        <h5>{{ student.books_returned }}</h5>
+                        <small class="text-muted">Returned</small>
+                    </div>
+                    <div class="col-4">
+                        <h5 class="{% if student.fine_balance > 0 %}text-danger{% endif %}">{{ "%.0f"|format(student.fine_balance) }}</h5>
+                        <small class="text-muted">Fine ({{ currency }})</small>
+                    </div>
+                </div>
+                <hr class="border-secondary">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('students.edit_student', student_id=student.id) }}" class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-pencil"></i> Edit</a>
+                    {% if current_user.is_admin() %}
+                    <form method="POST" action="{{ url_for('students.delete_student', student_id=student.id) }}" class="w-100" onsubmit="return confirm('Delete this student? All history will be lost.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-trash"></i> Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="col-md-8">
+        <!-- Active Issues -->
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-journal-check"></i> Active Issues</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for issue in active_issues %}
+                        <tr>
+                            <td>{{ issue.book.title }}</td>
+                            <td>{{ issue.issue_date.strftime('%d %b %Y') }}</td>
+                            <td {% if issue.is_overdue %}class="text-danger fw-bold"{% endif %}>{{ issue.due_date.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if issue.is_overdue %}
+                                    <span class="badge bg-danger">{{ issue.days_overdue }} days overdue</span>
+                                {% else %}
+                                    <span class="badge bg-success">On time</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No active issues</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Borrow History -->
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Borrow History</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Book</th><th>Returned</th><th>Status</th><th>Fine</th></tr></thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td>{{ h.book.title }}</td>
+                            <td>{{ h.returned_date.strftime('%d %b %Y') if h.returned_date else '-' }}</td>
+                            <td>
+                                {% if h.status == 'LATE' %}<span class="badge bg-warning text-dark">Late</span>
+                                {% elif h.status == 'ON_TIME' %}<span class="badge bg-success">On Time</span>
+                                {% else %}<span class="badge bg-secondary">{{ h.status or 'Unknown' }}</span>{% endif %}
+                            </td>
+                            <td>{% if h.fine_paid > 0 %}<span class="text-danger">{{ currency }} {{ "%.0f"|format(h.fine_paid) }}</span>{% else %}-{% endif %}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No borrow history</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Fines -->
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0"><i class="bi bi-cash-coin"></i> Fine History</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                    <thead><tr><th>Description</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+                    <tbody>
+                        {% for fine in fines %}
+                        <tr>
+                            <td>{{ fine.description or 'Fine' }}</td>
+                            <td>{{ currency }} {{ "%.0f"|format(fine.amount) }}</td>
+                            <td>
+                                {% if fine.payment_status == 'PENDING' %}<span class="badge bg-warning text-dark">Pending</span>
+                                {% else %}<span class="badge bg-success">Paid</span>{% endif %}
+                            </td>
+                            <td>{{ fine.issued_date.strftime('%d %b %Y') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No fines recorded</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary d-flex justify-content-between">
+                <h5 class="mb-0"><i class="bi bi-sticky"></i> Notes</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('students.add_note', student_id=student.id) }}" class="mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="input-group">
+                        <textarea name="content" class="form-control bg-dark text-light border-secondary" placeholder="Add a note..." rows="2" required></textarea>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                </form>
+                {% for note in notes %}
+                <div class="border-start border-secondary ps-3 mb-3">
+                    <p class="mb-1">{{ note.content }}</p>
+                    <small class="text-muted">By {{ note.author.full_name or note.author.username }} on {{ note.created_at.strftime('%d %b %Y') }}</small>
+                    {% if note.user_id == session.user_id or current_user.is_admin() %}
+                    <form method="POST" action="{{ url_for('students.delete_note', student_id=student.id, note_id=note.id) }}" class="d-inline ms-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-link btn-sm text-danger p-0" onclick="return confirm('Delete note?')"><i class="bi bi-trash"></i></button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No notes yet</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Wishlist -->
+        {% if current_user.is_admin() %}
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary d-flex justify-content-between">
+                <h5 class="mb-0"><i class="bi bi-heart"></i> Wishlist</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('students.add_wishlist', student_id=student.id) }}" class="row g-2 mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-6">
+                        <select name="book_id" class="form-select bg-dark text-light border-secondary" required>
+                            <option value="">Select a book...</option>
+                            {% for b in all_books %}
+                                {% if b.id not in wishlist_book_ids %}
+                                <option value="{{ b.id }}">{{ b.title }} ({{ b.author }})</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="wish_note" class="form-control bg-dark text-light border-secondary" placeholder="Note (optional)">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Add</button>
+                    </div>
+                </form>
+                <div class="list-group list-group-flush bg-dark">
+                    {% for item in wishlist %}
+                    <div class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between">
+                        <div>
+                            <strong>{{ item.book.title }}</strong>
+                            {% if item.note %}<small class="text-muted d-block">{{ item.note }}</small>{% endif %}
+                        </div>
+                        <form method="POST" action="{{ url_for('students.delete_wishlist', student_id=student.id, item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-link text-danger p-0" onclick="return confirm('Remove from wishlist?')"><i class="bi bi-x-lg"></i></button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center">No wishlist items</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

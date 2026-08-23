@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Students — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-people"></i> Students</h3>
+    <a href="{{ url_for('students.add_student') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Student</a>
+</div>
+
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-6">
+                <input type="text" name="search" value="{{ search }}" class="form-control bg-dark text-light border-secondary" placeholder="Search name, ID, email...">
+            </div>
+            <div class="col-md-4">
+                <select name="class" class="form-select bg-dark text-light border-secondary">
+                    <option value="">All Classes</option>
+                    {% for c in classes %}
+                        {% if c[0] %}
+                        <option value="{{ c[0] }}" {% if class_filter == c[0] %}selected{% endif %}>{{ c[0] }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-light w-100"><i class="bi bi-search"></i> Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Full Name</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th>Fine Balance</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students.items %}
+                <tr>
+                    <td class="font-monospace">{{ s.student_id }}</td>
+                    <td>{{ s.full_name }}</td>
+                    <td>{{ s.class_name or '-' }}</td>
+                    <td>{{ s.section or '-' }}</td>
+                    <td>
+                        {% if s.fine_balance > 0 %}
+                            <span class="badge bg-danger">{{ currency }} {{ "%.0f"|format(s.fine_balance) }}</span>
+                        {% else %}
+                            <span class="badge bg-success">0</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if s.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('students.profile', student_id=s.id) }}" class="btn btn-sm btn-outline-info"><i class="bi bi-eye"></i></a>
+                        <a href="{{ url_for('students.edit_student', student_id=s.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No students found</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if students.pages > 1 %}
+    <div class="card-footer border-secondary">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                {% for page_num in students.iter_pages() %}
+                    {% if page_num %}
+                        <li class="page-item {% if page_num == students.page %}active{% endif %}">
+                            <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('students.list_students', page=page_num, search=search, class=class_filter) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary">...</span></li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

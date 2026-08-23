@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: library-os
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt && flask db upgrade"
+    startCommand: "gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: DATABASE_URL
+        sync: false   # set manually in Render dashboard -> Environment (paste your Neon connection string)
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ROBOTS_NOINDEX
+        value: "true"
+      - key: FINE_AMOUNT_PER_DAY
+        value: "5"
+      - key: CURRENCY_SYMBOL
+        value: "PKR"
+      - key: DEFAULT_LOAN_DURATION
+        value: "10"
+      - key: MIN_LOAN_DURATION
+        value: "1"
+      - key: MAX_LOAN_DURATION
+        value: "30"
+      - key: LOW_STOCK_THRESHOLD
+        value: "2"
+      - key: ITEMS_PER_PAGE
+        value: "20"
+      - key: MIN_PASSWORD_LENGTH
+        value: "8"
+      - key: FEATURE_DIGITAL_BOOKS
+        value: "true"
+      - key: FEATURE_WISHLIST
+        value: "true"
+      - key: FEATURE_ACTIVITY_LOGGING
+        value: "true"
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        value: ""  # Set this in Render dashboard after setup
+      - key: GOOGLE_DRIVE_CREDENTIALS
+        value: ""  # Paste your service account JSON here
+
